@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="edu.upv.geoconquer" version="0.7.1" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+    <name>GeoConquer</name>
+    <description>GPS walking territory game.</description>
+    <content src="index.html" />
+    <access origin="https://tile.openstreetmap.org" />
+    <allow-intent href="https://*/*" />
+    <preference name="AppendUserAgent" value="GeoConquer/0.7" />
+    <platform name="android">
+        <icon src="www/assets/geoconquer.png" />
+        <preference name="scheme" value="https" />
+        <preference name="hostname" value="localhost" />
+    </platform>
+</widget>

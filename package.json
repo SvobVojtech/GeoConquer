@@ -1,0 +1,21 @@
+{
+  "name": "edu.upv.geoconquer",
+  "displayName": "GeoConquer",
+  "version": "0.7.1",
+  "description": "GeoConquer GPS territory game",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test tests/grid.test.js tests/arena.test.js"
+  },
+  "devDependencies": {
+    "cordova-android": "14.0.1",
+    "cordova-plugin-geolocation": "5.0.0"
+  },
+  "cordova": {
+    "platforms": ["android"],
+    "plugins": {
+      "cordova-plugin-geolocation": {"GPS_REQUIRED": "true"}
+    }
+  }
+}

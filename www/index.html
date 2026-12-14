@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="theme-color" content="#101e1b">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://tile.openstreetmap.org; object-src 'none'; base-uri 'self'">
+    <title>GeoConquer</title>
+    <link rel="icon" href="assets/geoconquer.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/leaflet.css">
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+    <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="icon-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
+        <symbol id="icon-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></symbol>
+        <symbol id="icon-medal" viewBox="0 0 24 24"><path d="m12 2 8 4v9l-8 7-8-7V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+        <symbol id="icon-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+        <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+        <symbol id="icon-route" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h8a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/></symbol>
+        <symbol id="icon-strike" viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-12h-6z"/></symbol>
+        <symbol id="icon-grid" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18m6-18v18"/></symbol>
+        <symbol id="icon-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+        <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+        <symbol id="icon-arena" viewBox="0 0 24 24"><path d="m4 5 5 2v9l-5 2zm16 0-5 2v9l5 2zM12 3v18"/></symbol>
+    </svg>
+
+    <header class="app-header">
+        <div class="brand">
+            <img src="assets/geoconquer.svg" alt="" width="42" height="42">
+            <h1>Geo<span>Conquer</span></h1>
+        </div>
+        <div class="level-chip" id="player-level">Level 1</div>
+        <div class="level-chip arena-chip" id="arena-indicator" hidden>Arena</div>
+    </header>
+
+    <main class="game">
+        <section id="explore-view" class="explore-view" aria-label="Explore">
+            <div class="map-stage">
+                <div id="map" aria-label="Territory map"></div>
+                <div class="map-badges">
+                    <div class="region-label"><span></span> Valencia</div>
+                    <div id="tracking-state" class="tracking-label">Off patrol</div>
+                    <button id="arena-ranking" class="tracking-label arena-ranking" type="button" aria-controls="arena-view" hidden>Standings</button>
+                    <div id="arena-loss" class="arena-loss" hidden>
+                        <p id="arena-loss-text" role="status"></p>
+                        <div class="arena-loss-actions">
+                            <button id="arena-show-loss" class="secondary" type="button">Show cell</button>
+                            <button id="arena-dismiss-loss" class="secondary" type="button" aria-label="Dismiss territory alert">
+                                <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="map-warning" class="map-warning" role="status" hidden></div>
+                </div>
+                <div class="map-actions">
+                    <div id="grid-note" class="map-note" hidden></div>
+                    <button id="grid-recover" type="button" class="map-button" hidden>Show grid</button>
+                    <button id="hide-target" type="button" class="map-button" hidden>Hide mission target</button>
+                    <button id="center" type="button" class="map-button" disabled>
+                        <svg class="icon" aria-hidden="true"><use href="#icon-locate"></use></svg>
+                        <span id="center-label">Valencia</span>
+                    </button>
+                </div>
+                <div class="grid-legend" aria-hidden="true"><span><i></i> Yours</span>
+                    <span id="rival-legend" hidden><i></i> Rival</span></div>
+            </div>
+
+            <aside class="field-panel" aria-label="Patrol and territory">
+                <section id="solo-stats" class="field-stats">
+                    <div class="territory-stat">
+                        <span class="stat-label"><i></i> Territory</span>
+                        <p><strong id="cell-count">0</strong> <span>cells</span></p>
+                        <p class="substat"><span id="claimed-area">0</span> m² claimed</p>
+                    </div>
+                    <div class="experience-stat">
+                        <span class="stat-label"><svg class="icon" aria-hidden="true"><use href="#icon-strike"></use></svg> Experience</span>
+                        <p><strong id="total-xp">0</strong> <span>XP</span></p>
+                        <progress id="level-progress" value="0" max="100" aria-labelledby="next-level"></progress>
+                        <span id="next-level" class="substat">0 / 100 XP to level 2</span>
+                    </div>
+                </section>
+                <section id="arena-stats" class="field-stats" aria-label="Arena score" hidden>
+                    <div class="territory-stat">
+                        <span class="stat-label"><i></i> Arena territory</span>
+                        <p><strong id="arena-owned">0</strong> <span>cells held</span></p>
+                    </div>
+                    <div class="experience-stat">
+                        <span class="stat-label">Rival cells taken</span>
+                        <p><strong id="arena-captures">0</strong> <span>captures</span></p>
+                    </div>
+                </section>
+                <div class="field-controls">
+                    <p id="status" role="status">Preparing the play area…</p>
+                    <button id="start" class="primary patrol-button" type="button" disabled>
+                        <svg class="icon" aria-hidden="true"><use href="#icon-route"></use></svg>
+                        <span id="start-label">Start patrol</span>
+                        <svg class="icon action-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+                    </button>
+                    <button id="stop" class="secondary patrol-button" type="button" disabled hidden>
+                        <svg class="icon" aria-hidden="true"><use href="#icon-stop"></use></svg> End patrol
+                    </button>
+                    <p id="storage-warning" role="status" hidden></p>
+                    <details class="signal">
+                        <summary id="signal-summary">GPS details</summary>
+                        <div class="signal-content">
+                            <p id="coordinates-text">No GPS position yet.</p>
+                            <p id="current-cell">Current cell: —</p>
+                            <p id="storage-status">Progress is saved on this device.</p>
+                            <p>50 × 50 m cells · Up to 50 m GPS accuracy · Valencia and UTM zone 30N</p>
+                        </div>
+                    </details>
+                </div>
+            </aside>
+        </section>
+
+        <section id="missions-view" class="collection-view" aria-labelledby="missions-title" hidden>
+            <div class="collection-heading">
+                <h2 id="missions-title" tabindex="-1">Missions</h2>
+                <p>Find new ground, one block at a time.</p>
+            </div>
+            <article class="mission-card">
+                <div class="mission-graphic" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="mission-body">
+                    <div class="mission-caption">
+                        <span class="section-kicker">Exploration mission</span>
+                        <span id="mission-badge" class="mission-badge">0 / 5</span>
+                    </div>
+                    <h3>Neighbourhood Explorer</h3>
+                    <p>Claim any cell and the four cells that touch its sides.</p>
+                    <progress id="mission-progress" value="0" max="5" aria-labelledby="mission-status"></progress>
+                    <p id="mission-status">Claim any cell to start the mission.</p>
+                    <button id="mission-target" class="primary" type="button" disabled>
+                        <svg class="icon" aria-hidden="true"><use href="#icon-locate"></use></svg> Show target on map
+                    </button>
+                    <button id="mission-explore" class="secondary" type="button">Back to Explore</button>
+                </div>
+            </article>
+        </section>
+
+        <section id="badges-view" class="collection-view" aria-labelledby="badges-title" hidden>
+            <div class="collection-heading">
+                <h2 id="badges-title" tabindex="-1">Badges</h2>
+                <p id="achievement-summary">0 badges unlocked</p>
+            </div>
+            <div id="next-badge" class="next-badge" hidden>
+                <div><span class="section-kicker">Next goal</span><strong id="next-badge-title"></strong></div>
+                <progress id="next-badge-progress" aria-labelledby="next-badge-title"></progress>
+            </div>
+            <div id="achievements"></div>
+        </section>
+
+        <section id="arena-view" class="collection-view" aria-labelledby="arena-title" hidden>
+            <div class="collection-heading">
+                <h2 id="arena-title" tabindex="-1">Arena</h2>
+                <p>Share a room code. Walk into a rival cell to take it.</p>
+            </div>
+            <div class="arena-card">
+                <form id="arena-form" class="arena-form">
+                    <label for="arena-name">Player name</label>
+                    <input id="arena-name" required maxlength="24" autocomplete="nickname" placeholder="e.g. Scout">
+                    <label for="arena-code">Room code</label>
+                    <input id="arena-code" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="For joining a friend">
+                    <div class="arena-buttons">
+                        <button class="primary" type="submit" value="create">Create room</button>
+                        <button class="secondary" type="submit" value="join">Join room</button>
+                    </div>
+                </form>
+                <div id="arena-lobby" hidden>
+                    <div class="arena-room">
+                        <div><span class="section-kicker">Share this room code</span><strong id="arena-code-display"></strong></div>
+                        <button id="arena-leave" class="secondary" type="button">Leave room</button>
+                    </div>
+                    <label class="arena-share" for="arena-share-live">
+                        <input id="arena-share-live" type="checkbox">
+                        <span>Share my live cell<small>The room sees your current 50 m cell while you patrol.</small></span>
+                    </label>
+                    <h3>Standings</h3>
+                    <p class="arena-scoring">10 points per cell held. +5 for each rival cell you capture and still hold.</p>
+                    <ol id="arena-standings" class="arena-standings"></ol>
+                    <p id="arena-badge-progress" class="arena-challenge"></p>
+                    <div class="arena-buttons">
+                        <button id="arena-map" class="primary" type="button">Return to arena map</button>
+                        <button id="arena-solo" class="secondary" type="button">Back to solo</button>
+                    </div>
+                </div>
+                <p id="arena-status" class="arena-status" role="status">Create or join a room to play.</p>
+            </div>
+            <p class="arena-rule">New claims are protected for 30 seconds. Your solo territory and XP are saved separately.</p>
+        </section>
+    </main>
+
+    <nav class="game-nav" aria-label="Game menu">
+        <button id="nav-explore" type="button" aria-controls="explore-view" aria-current="page">
+            <svg class="icon" aria-hidden="true"><use href="#icon-map"></use></svg> Explore
+        </button>
+        <button id="nav-missions" type="button" aria-controls="missions-view">
+            <svg class="icon" aria-hidden="true"><use href="#icon-flag"></use></svg> Missions
+        </button>
+        <button id="nav-badges" type="button" aria-controls="badges-view">
+            <svg class="icon" aria-hidden="true"><use href="#icon-medal"></use></svg> Badges
+        </button>
+        <button id="nav-arena" type="button" aria-controls="arena-view">
+            <svg class="icon" aria-hidden="true"><use href="#icon-arena"></use></svg> Arena
+        </button>
+    </nav>
+
+    <div id="reward-toast" class="reward-toast" hidden>
+        <span class="reward-icon"><svg class="icon" aria-hidden="true"><use id="reward-symbol" href="#icon-medal"></use></svg></span>
+        <div class="reward-copy" role="status" aria-atomic="true">
+            <span id="reward-kind" class="section-kicker"></span>
+            <strong id="reward-title"></strong>
+        </div>
+        <button id="reward-close" type="button" aria-label="Dismiss notification">
+            <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
+        </button>
+    </div>
+
+    <script src="js/leaflet.js"></script>
+    <script src="js/proj4.js"></script>
+    <script src="js/grid.js"></script>
+    <script src="js/rewards.js"></script>
+    <script src="js/arena.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
